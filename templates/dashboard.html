@@ -1,0 +1,569 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width,initial-scale=1.0">
+<title>Properties · Leasing Dashboard</title>
+<style>
+:root {
+  --bg: #1a1a1a;
+  --felt: #1e2a1e;
+  --panel: #222;
+  --border: #3a4a3a;
+  --gold: #d4a853;
+  --gold-dim: #a08030;
+  --text: #d4d4d4;
+  --muted: #888;
+  --danger: #c0392b;
+  --success: #27ae60;
+  --warn: #e67e22;
+  --hover: #2a3a2a;
+  --active: #3a5a3a;
+  --radius: 8px;
+  --font: -apple-system,BlinkMacSystemFont,"Segoe UI",Roboto,sans-serif;
+}
+*{margin:0;padding:0;box-sizing:border-box}
+body{background:var(--bg);color:var(--text);font-family:var(--font);min-height:100vh;overflow-y:auto}
+
+.header{display:flex;align-items:center;gap:12px;padding:10px 16px;background:var(--panel);border-bottom:1px solid var(--border);position:sticky;top:0;z-index:100;flex-wrap:wrap}
+.brand{font-size:16px;font-weight:700;color:var(--gold);letter-spacing:0.5px}
+.brand span{color:var(--text);font-weight:400}
+.stats-row{display:flex;gap:12px;flex-wrap:wrap;font-size:11px;margin-left:auto}
+.stat-pill{padding:3px 10px;border-radius:4px;background:var(--bg);border:1px solid var(--border);white-space:nowrap;display:flex;align-items:center;gap:5px}
+.stat-pill .num{color:var(--gold);font-weight:700;font-size:13px}
+.stat-pill .num.active{color:var(--success)}
+.stat-pill .num.lead{color:#3498db}
+.search-wrap{flex:1;min-width:180px;max-width:360px}
+.search-wrap input{width:100%;padding:7px 12px;border-radius:6px;border:1px solid var(--border);background:var(--bg);color:var(--text);font-size:13px;outline:none}
+.search-wrap input:focus{border-color:var(--gold)}
+.btn-add{padding:7px 14px;border-radius:6px;border:none;background:var(--gold);color:#111;font-size:12px;font-weight:700;cursor:pointer;white-space:nowrap}
+.btn-add:hover{background:var(--gold-dim);color:#fff}
+
+.filters{display:flex;gap:6px;padding:8px 16px;background:var(--panel);border-bottom:1px solid var(--border);flex-wrap:wrap;position:sticky;top:52px;z-index:99}
+.filter-btn{padding:4px 12px;border-radius:4px;border:1px solid var(--border);background:var(--bg);color:var(--muted);font-size:11px;cursor:pointer;transition:all 0.1s}
+.filter-btn:hover{background:var(--hover);color:var(--text)}
+.filter-btn.active{background:var(--gold);color:#111;border-color:var(--gold)}
+
+.grid-wrap{padding:12px 16px}
+.grid{display:grid;grid-template-columns:repeat(auto-fill,minmax(340px,1fr));gap:10px}
+
+.prop-card{background:var(--panel);border-radius:var(--radius);border:1px solid var(--border);overflow:hidden;cursor:pointer;transition:border-color 0.15s}
+.prop-card:hover{border-color:var(--gold-dim)}
+.prop-card.expanded{border-color:var(--gold);box-shadow:0 0 12px rgba(212,168,83,0.15)}
+
+.prop-head{padding:10px 12px;display:flex;align-items:center;gap:8px;border-bottom:1px solid var(--border)}
+.prop-head .status-dot{width:10px;height:10px;border-radius:50%;flex-shrink:0}
+.status-dot.execute{background:var(--success)}
+.status-dot.show{background:#3498db}
+.status-dot.cma{background:var(--warn)}
+.status-dot.approved{background:#9b59b6}
+.status-dot.rented{background:var(--muted)}
+.status-dot.wait{background:var(--danger)}
+.status-dot.default{background:var(--muted)}
+.prop-head .addr{flex:1;font-size:13px;font-weight:600;overflow:hidden;text-overflow:ellipsis;white-space:nowrap}
+.prop-head .unit{font-size:11px;color:var(--gold);margin-left:4px}
+.prop-head .price{font-size:14px;font-weight:700;color:var(--gold);white-space:nowrap}
+.prop-head .expand-icon{color:var(--muted);font-size:12px;transition:transform 0.2s}
+.prop-card.expanded .expand-icon{transform:rotate(180deg)}
+
+.prop-body{display:grid;grid-template-columns:1fr 1fr;gap:0}
+.prop-stat{padding:6px 10px;font-size:11px;border-bottom:1px solid var(--border)}
+.prop-stat:nth-child(odd){border-right:1px solid var(--border)}
+.prop-stat .label{color:var(--muted);font-size:10px;text-transform:uppercase;letter-spacing:0.5px}
+.prop-stat .value{font-weight:600;font-size:13px;margin-top:1px}
+.prop-stat .value.lead{color:#3498db}
+.prop-stat .value.show{color:var(--warn)}
+.prop-stat .value.app{color:var(--success)}
+.prop-stat .value.rent{color:#9b59b6}
+
+.detail-panel{display:none;border-top:1px solid var(--border);padding:12px;background:var(--bg);font-size:12px;line-height:1.6}
+.detail-panel.open{display:block}
+.detail-panel .section{margin-bottom:10px}
+.detail-panel .section-title{font-size:10px;text-transform:uppercase;letter-spacing:1px;color:var(--gold);margin-bottom:4px}
+.detail-panel .notes{color:var(--muted);font-style:italic}
+.detail-panel .update-text{background:var(--panel);padding:8px 10px;border-radius:6px;border-left:3px solid var(--gold);margin-top:4px;white-space:pre-wrap}
+.detail-panel .meta-grid{display:grid;grid-template-columns:1fr 1fr;gap:4px}
+.detail-panel .meta-item{display:flex;justify-content:space-between;padding:2px 0;border-bottom:1px solid var(--border)}
+.detail-panel .meta-item .k{color:var(--muted)}
+.detail-panel .meta-item .v{color:var(--text)}
+.detail-panel .actions{display:flex;gap:6px;margin-top:8px;flex-wrap:wrap}
+.detail-panel .btn-sm{padding:4px 10px;border-radius:4px;border:1px solid var(--border);background:var(--bg);color:var(--text);font-size:11px;cursor:pointer;text-decoration:none}
+.detail-panel .btn-sm.gold{background:var(--gold);color:#111;border:none;font-weight:600}
+.detail-panel .btn-sm:hover{border-color:var(--gold)}
+
+.empty-state{display:flex;flex-direction:column;align-items:center;justify-content:center;padding:60px 20px;color:var(--muted)}
+.empty-state .icon{font-size:48px;opacity:0.3;margin-bottom:12px}
+
+#scroll-top{position:fixed;bottom:20px;right:20px;width:36px;height:36px;border-radius:50%;background:var(--gold);color:#111;border:none;font-size:18px;cursor:pointer;display:none;align-items:center;justify-content:center;z-index:100;opacity:0.8}
+#scroll-top:hover{opacity:1}
+
+/* Modal */
+.modal-overlay{display:none;position:fixed;inset:0;background:rgba(0,0,0,0.7);z-index:200;align-items:center;justify-content:center;padding:20px}
+.modal-overlay.open{display:flex}
+.modal{background:var(--panel);border-radius:var(--radius);border:1px solid var(--border);padding:20px;max-width:560px;width:100%;max-height:85vh;overflow-y:auto}
+.modal h2{color:var(--gold);font-size:16px;margin-bottom:14px}
+.modal .form-grid{display:grid;grid-template-columns:1fr 1fr;gap:10px}
+.modal .form-group{display:flex;flex-direction:column;gap:3px}
+.modal .form-group.full{grid-column:1/-1}
+.modal label{font-size:10px;text-transform:uppercase;letter-spacing:0.5px;color:var(--muted)}
+.modal input,.modal select,.modal textarea{padding:7px 10px;border-radius:5px;border:1px solid var(--border);background:var(--bg);color:var(--text);font-size:13px;outline:none;font-family:var(--font)}
+.modal input:focus,.modal select:focus,.modal textarea:focus{border-color:var(--gold)}
+.modal textarea{resize:vertical;min-height:60px}
+.modal .form-actions{display:flex;gap:8px;justify-content:flex-end;margin-top:14px}
+.modal .btn-cancel{padding:7px 16px;border-radius:5px;border:1px solid var(--border);background:var(--bg);color:var(--muted);font-size:12px;cursor:pointer}
+.modal .btn-save{padding:7px 16px;border-radius:5px;border:none;background:var(--gold);color:#111;font-size:12px;font-weight:700;cursor:pointer}
+
+/* Toast */
+.toast{position:fixed;bottom:20px;left:50%;transform:translateX(-50%);background:var(--success);color:#fff;padding:8px 20px;border-radius:6px;font-size:13px;z-index:300;opacity:0;transition:opacity 0.3s}
+.toast.show{opacity:1}
+.toast.error{background:var(--danger)}
+
+@media(max-width:768px){
+  .grid{grid-template-columns:1fr}
+  .header{padding:8px 10px}
+  .stats-row{gap:6px}
+  .stat-pill{font-size:10px;padding:2px 6px}
+  .filters{padding:6px 10px}
+  .grid-wrap{padding:8px 10px}
+  .prop-body{grid-template-columns:1fr}
+  .prop-stat:nth-child(odd){border-right:none}
+  .modal .form-grid{grid-template-columns:1fr}
+}
+</style>
+</head>
+<body>
+
+<div class="header">
+  <div class="brand">Properties <span>Dashboard</span></div>
+  <div class="search-wrap"><input id="search" type="text" placeholder="Search address, unit, city..." oninput="filterCards()"></div>
+  <div class="stats-row" id="stats-row"></div>
+  <button class="btn-add" onclick="openAddModal()">+ Add Property</button>
+</div>
+
+<div class="filters" id="filters">
+  <button class="filter-btn active" data-filter="all" onclick="setFilter('all')">All</button>
+  <button class="filter-btn" data-filter="EXECUTE" onclick="setFilter('EXECUTE')">Active</button>
+  <button class="filter-btn" data-filter="SHOW" onclick="setFilter('SHOW')">Showing</button>
+  <button class="filter-btn" data-filter="CMA" onclick="setFilter('CMA')">CMA</button>
+  <button class="filter-btn" data-filter="FOR APPROVAL" onclick="setFilter('FOR APPROVAL')">Approval</button>
+  <button class="filter-btn" data-filter="APPROVED APPLICANT" onclick="setFilter('APPROVED APPLICANT')">Applicant</button>
+  <button class="filter-btn" data-filter="RENTED" onclick="setFilter('RENTED')">Rented</button>
+</div>
+
+<div class="grid-wrap">
+  <div class="empty-state" id="empty-state" style="display:none">
+    <div class="icon">[+]</div>
+    <div class="msg" id="empty-msg">No properties match your filter</div>
+  </div>
+  <div class="grid" id="grid"></div>
+</div>
+
+<button id="scroll-top" onclick="window.scrollTo({top:0,behavior:'smooth'})">^</button>
+
+<!-- Add/Edit Property Modal -->
+<div class="modal-overlay" id="modal-prop">
+  <div class="modal">
+    <h2 id="modal-prop-title">Add Property</h2>
+    <form id="form-prop" onsubmit="saveProperty(event)">
+      <input type="hidden" id="prop-id">
+      <div class="form-grid">
+        <div class="form-group full">
+          <label>Address *</label>
+          <input type="text" id="prop-address" required>
+        </div>
+        <div class="form-group">
+          <label>Unit</label>
+          <input type="text" id="prop-unit">
+        </div>
+        <div class="form-group">
+          <label>City</label>
+          <input type="text" id="prop-city" value="Chicago">
+        </div>
+        <div class="form-group">
+          <label>Bed/Bath</label>
+          <input type="text" id="prop-bedbath" placeholder="2/1">
+        </div>
+        <div class="form-group">
+          <label>Price ($)</label>
+          <input type="number" id="prop-price" placeholder="1500">
+        </div>
+        <div class="form-group">
+          <label>Status</label>
+          <select id="prop-status">
+            <option value="EXECUTE">Active (Execute)</option>
+            <option value="SHOW">Showing</option>
+            <option value="CMA">CMA Review</option>
+            <option value="FOR APPROVAL">For Approval</option>
+            <option value="APPROVED APPLICANT">Approved Applicant</option>
+            <option value="RENTED">Rented</option>
+            <option value="WAIT">On Hold</option>
+          </select>
+        </div>
+        <div class="form-group">
+          <label>Available Date</label>
+          <input type="text" id="prop-available" placeholder="ASAP or 2026-07-01">
+        </div>
+        <div class="form-group">
+          <label>MLS #</label>
+          <input type="text" id="prop-mls">
+        </div>
+        <div class="form-group">
+          <label>Listing Agent Email</label>
+          <input type="email" id="prop-agent">
+        </div>
+        <div class="form-group">
+          <label>ShowMojo Name</label>
+          <input type="text" id="prop-showmojo">
+        </div>
+        <div class="form-group">
+          <label>W360 Thread</label>
+          <input type="text" id="prop-thread">
+        </div>
+        <div class="form-group full">
+          <label>Notes</label>
+          <textarea id="prop-notes"></textarea>
+        </div>
+      </div>
+      <div class="form-actions">
+        <button type="button" class="btn-cancel" onclick="closeModal('modal-prop')">Cancel</button>
+        <button type="submit" class="btn-save">Save Property</button>
+      </div>
+    </form>
+  </div>
+</div>
+
+<!-- Weekly Update Modal -->
+<div class="modal-overlay" id="modal-update">
+  <div class="modal">
+    <h2>Weekly Update <span id="update-prop-name" style="color:var(--muted);font-size:13px"></span></h2>
+    <form id="form-update" onsubmit="saveUpdate(event)">
+      <input type="hidden" id="update-prop-id">
+      <div class="form-grid">
+        <div class="form-group">
+          <label>Week Start</label>
+          <input type="date" id="update-week">
+        </div>
+        <div class="form-group">
+          <label>Leads (This Week)</label>
+          <input type="number" id="update-leads-week" value="0">
+        </div>
+        <div class="form-group">
+          <label>Leads (Total)</label>
+          <input type="number" id="update-leads-total" value="0">
+        </div>
+        <div class="form-group">
+          <label>Showings (This Week)</label>
+          <input type="number" id="update-showings-week" value="0">
+        </div>
+        <div class="form-group">
+          <label>Showings (Total)</label>
+          <input type="number" id="update-showings-total" value="0">
+        </div>
+        <div class="form-group">
+          <label>Applications</label>
+          <input type="number" id="update-apps" value="0">
+        </div>
+        <div class="form-group">
+          <label>Apps In Progress</label>
+          <input type="number" id="update-apps-progress" value="0">
+        </div>
+        <div class="form-group full">
+          <label>Update Notes</label>
+          <textarea id="update-text" placeholder="Weekly summary for email..."></textarea>
+        </div>
+      </div>
+      <div class="form-actions">
+        <button type="button" class="btn-cancel" onclick="closeModal('modal-update')">Cancel</button>
+        <button type="submit" class="btn-save">Save Update</button>
+      </div>
+    </form>
+  </div>
+</div>
+
+<div class="toast" id="toast"></div>
+
+<script>
+const API = "";
+let PROPERTIES = [];
+let CURRENT_FILTER = "all";
+
+const statusConfig = {
+  "EXECUTE": {label:"Active", cls:"execute"},
+  "SHOW": {label:"Showing", cls:"show"},
+  "CMA": {label:"CMA Review", cls:"cma"},
+  "FOR APPROVAL": {label:"For Approval", cls:"approved"},
+  "APPROVED APPLICANT": {label:"Applicant", cls:"approved"},
+  "RENTED": {label:"Rented", cls:"rented"},
+  "WAIT": {label:"On Hold", cls:"wait"}
+};
+
+async function load() {
+  try {
+    const r = await fetch(API + "/api/properties");
+    const d = await r.json();
+    PROPERTIES = d.properties || [];
+    renderStats(d.stats);
+    renderCards();
+  } catch(e) {
+    document.getElementById("grid").innerHTML = '<div class="empty-state"><div class="icon">(!)</div><div class="msg">Server unreachable</div></div>';
+  }
+}
+
+function renderStats(stats) {
+  if (!stats) return;
+  const el = document.getElementById("stats-row");
+  el.innerHTML = [
+    '<span class="stat-pill">Total <span class="num">' + stats.total + '</span></span>',
+    '<span class="stat-pill">Active <span class="num active">' + stats.active + '</span></span>',
+    '<span class="stat-pill">Leads <span class="num lead">' + (stats.leads_this_week || 0) + '</span></span>',
+    '<span class="stat-pill">New <span class="num">' + (stats.new_this_week || 0) + '</span></span>'
+  ].join("");
+}
+
+function renderCards() {
+  const grid = document.getElementById("grid");
+  const empty = document.getElementById("empty-state");
+  const filtered = CURRENT_FILTER === "all"
+    ? PROPERTIES
+    : PROPERTIES.filter(p => p.status === CURRENT_FILTER);
+
+  if (!filtered.length) {
+    grid.style.display = "none";
+    empty.style.display = "flex";
+    return;
+  }
+  grid.style.display = "grid";
+  empty.style.display = "none";
+  grid.innerHTML = "";
+
+  filtered.forEach(p => {
+    const sc = statusConfig[p.status] || {label:p.status, cls:"default"};
+    const card = document.createElement("div");
+    card.className = "prop-card";
+    card.setAttribute("data-id", p.id);
+
+    const lastUpdate = p.last_update_text || "";
+    const priceDisplay = p.price ? "$" + p.price.toLocaleString() : "—";
+
+    card.innerHTML = `
+      <div class="prop-head" onclick="toggleCard(${p.id})">
+        <span class="status-dot ${sc.cls}"></span>
+        <span class="addr">${escHtml(p.address)}</span>
+        ${p.unit ? '<span class="unit">' + escHtml(p.unit) + '</span>' : ''}
+        <span class="price">${priceDisplay}</span>
+        <span class="expand-icon">v</span>
+      </div>
+      <div class="prop-body">
+        <div class="prop-stat"><div class="label">Status</div><div class="value">${sc.label}</div></div>
+        <div class="prop-stat"><div class="label">Available</div><div class="value">${escHtml(p.available || "ASAP")}</div></div>
+        <div class="prop-stat"><div class="label">Bed/Bath</div><div class="value">${escHtml(p.bed_bath || "—")}</div></div>
+        <div class="prop-stat"><div class="label">City</div><div class="value">${escHtml(p.city || "Chicago")}</div></div>
+        <div class="prop-stat"><div class="label">Leads (wk)</div><div class="value lead">${p.last_leads != null ? p.last_leads : "—"}</div></div>
+        <div class="prop-stat"><div class="label">Showings</div><div class="value show">${p.last_showings != null ? p.last_showings : "—"}</div></div>
+        <div class="prop-stat"><div class="label">Applications</div><div class="value app">${p.last_apps != null ? p.last_apps : "—"}</div></div>
+        <div class="prop-stat"><div class="label">MLS</div><div class="value rent">${escHtml(p.mls || "—")}</div></div>
+      </div>
+      <div class="detail-panel" id="detail-${p.id}">
+        ${p.notes ? '<div class="section"><div class="section-title">Notes</div><div class="notes">' + escHtml(p.notes) + '</div></div>' : ''}
+        ${lastUpdate ? '<div class="section"><div class="section-title">Last Update</div><div class="update-text">' + escHtml(lastUpdate) + '</div></div>' : ''}
+        <div class="section">
+          <div class="section-title">Details</div>
+          <div class="meta-grid">
+            <div class="meta-item"><span class="k">Listing Agent</span><span class="v">${escHtml(p.listing_agent || "—")}</span></div>
+            <div class="meta-item"><span class="k">Status</span><span class="v">${escHtml(p.status)}</span></div>
+            <div class="meta-item"><span class="k">Last Update</span><span class="v">${escHtml(p.last_update_week || "—")}</span></div>
+            <div class="meta-item"><span class="k">ShowMojo</span><span class="v">${escHtml(p.showmojo_name || "—")}</span></div>
+          </div>
+        </div>
+        <div class="section">
+          <div class="section-title">Quick Actions</div>
+          <div class="actions">
+            <button class="btn-sm gold" onclick="openUpdateModal(${p.id})">+ Weekly Update</button>
+            <button class="btn-sm" onclick="openEditModal(${p.id})">Edit Property</button>
+            <a class="btn-sm" href="mailto:${encodeURIComponent(p.listing_agent || "")}?subject=Weekly Leasing Update - ${encodeURIComponent(p.address + " " + (p.unit||""))}">Email Agent</a>
+          </div>
+        </div>
+      </div>`;
+    grid.appendChild(card);
+  });
+}
+
+function toggleCard(id) {
+  const panel = document.getElementById("detail-" + id);
+  const card = panel ? panel.closest(".prop-card") : null;
+  if (!panel || !card) return;
+  const isOpen = panel.classList.contains("open");
+  document.querySelectorAll(".detail-panel.open").forEach(el => el.classList.remove("open"));
+  document.querySelectorAll(".prop-card.expanded").forEach(el => el.classList.remove("expanded"));
+  if (!isOpen) {
+    panel.classList.add("open");
+    card.classList.add("expanded");
+  }
+}
+
+function setFilter(status) {
+  CURRENT_FILTER = status;
+  document.querySelectorAll(".filter-btn").forEach(b => b.classList.toggle("active", b.dataset.filter === status));
+  renderCards();
+}
+
+function filterCards() {
+  const q = document.getElementById("search").value.toLowerCase().trim();
+  const cards = document.querySelectorAll(".prop-card");
+  if (!cards.length) return;
+  cards.forEach(c => {
+    const text = c.textContent.toLowerCase();
+    c.style.display = (!q || text.includes(q)) ? "" : "none";
+  });
+}
+
+// --- Modals ---
+
+function openAddModal() {
+  document.getElementById("modal-prop-title").textContent = "Add Property";
+  document.getElementById("form-prop").reset();
+  document.getElementById("prop-id").value = "";
+  document.getElementById("prop-city").value = "Chicago";
+  document.getElementById("modal-prop").classList.add("open");
+}
+
+function openEditModal(id) {
+  const p = PROPERTIES.find(x => x.id === id);
+  if (!p) return;
+  document.getElementById("modal-prop-title").textContent = "Edit Property";
+  document.getElementById("prop-id").value = p.id;
+  document.getElementById("prop-address").value = p.address || "";
+  document.getElementById("prop-unit").value = p.unit || "";
+  document.getElementById("prop-city").value = p.city || "Chicago";
+  document.getElementById("prop-bedbath").value = p.bed_bath || "";
+  document.getElementById("prop-price").value = p.price || "";
+  document.getElementById("prop-status").value = p.status || "EXECUTE";
+  document.getElementById("prop-available").value = p.available || "";
+  document.getElementById("prop-mls").value = p.mls || "";
+  document.getElementById("prop-agent").value = p.listing_agent || "";
+  document.getElementById("prop-showmojo").value = p.showmojo_name || "";
+  document.getElementById("prop-thread").value = p.w360_thread || "";
+  document.getElementById("prop-notes").value = p.notes || "";
+  document.getElementById("modal-prop").classList.add("open");
+}
+
+async function saveProperty(e) {
+  e.preventDefault();
+  const id = document.getElementById("prop-id").value;
+  const data = {
+    address: document.getElementById("prop-address").value,
+    unit: document.getElementById("prop-unit").value,
+    city: document.getElementById("prop-city").value,
+    bed_bath: document.getElementById("prop-bedbath").value,
+    price: document.getElementById("prop-price").value,
+    status: document.getElementById("prop-status").value,
+    available: document.getElementById("prop-available").value,
+    mls: document.getElementById("prop-mls").value,
+    listing_agent: document.getElementById("prop-agent").value,
+    showmojo_name: document.getElementById("prop-showmojo").value,
+    w360_thread: document.getElementById("prop-thread").value,
+    notes: document.getElementById("prop-notes").value
+  };
+
+  const url = id ? "/api/property/" + id : "/api/property";
+  const method = id ? "PUT" : "POST";
+
+  try {
+    const r = await fetch(url, {
+      method: method,
+      headers: {"Content-Type": "application/json"},
+      body: JSON.stringify(data)
+    });
+    const result = await r.json();
+    if (result.success) {
+      closeModal("modal-prop");
+      showToast("Property saved");
+      load();
+    } else {
+      showToast("Error saving", true);
+    }
+  } catch(err) {
+    showToast("Network error", true);
+  }
+}
+
+function openUpdateModal(id) {
+  const p = PROPERTIES.find(x => x.id === id);
+  if (!p) return;
+  document.getElementById("update-prop-id").value = id;
+  document.getElementById("update-prop-name").textContent = "— " + p.address;
+  const today = new Date().toISOString().split("T")[0];
+  document.getElementById("update-week").value = today;
+  document.getElementById("form-update").reset();
+  document.getElementById("update-week").value = today;
+  document.getElementById("modal-update").classList.add("open");
+}
+
+async function saveUpdate(e) {
+  e.preventDefault();
+  const propId = document.getElementById("update-prop-id").value;
+  const data = {
+    week_start: document.getElementById("update-week").value,
+    leads_week: document.getElementById("update-leads-week").value,
+    leads_total: document.getElementById("update-leads-total").value,
+    showings_week: document.getElementById("update-showings-week").value,
+    showings_total: document.getElementById("update-showings-total").value,
+    applications: document.getElementById("update-apps").value,
+    apps_in_progress: document.getElementById("update-apps-progress").value,
+    update_text: document.getElementById("update-text").value
+  };
+
+  try {
+    const r = await fetch("/api/property/" + propId + "/update", {
+      method: "POST",
+      headers: {"Content-Type": "application/json"},
+      body: JSON.stringify(data)
+    });
+    const result = await r.json();
+    if (result.success) {
+      closeModal("modal-update");
+      showToast("Update saved");
+      load();
+    } else {
+      showToast("Error saving update", true);
+    }
+  } catch(err) {
+    showToast("Network error", true);
+  }
+}
+
+function closeModal(id) {
+  document.getElementById(id).classList.remove("open");
+}
+
+function showToast(msg, isError) {
+  const t = document.getElementById("toast");
+  t.textContent = msg;
+  t.className = "toast show" + (isError ? " error" : "");
+  setTimeout(() => t.className = "toast", 2500);
+}
+
+function escHtml(s) {
+  if (!s) return "";
+  return String(s).replace(/&/g,"&amp;").replace(/</g,"&lt;").replace(/>/g,"&gt;").replace(/"/g,"&quot;");
+}
+
+document.addEventListener("keydown", e => {
+  if (e.key === "Escape") {
+    document.querySelectorAll(".modal-overlay.open").forEach(el => el.classList.remove("open"));
+    document.querySelectorAll(".detail-panel.open").forEach(el => el.classList.remove("open"));
+    document.querySelectorAll(".prop-card.expanded").forEach(el => el.classList.remove("expanded"));
+  }
+});
+
+window.addEventListener("scroll", () => {
+  document.getElementById("scroll-top").style.display = window.scrollY > 300 ? "flex" : "none";
+});
+
+// Set today's date on week field by default
+document.getElementById("update-week").value = new Date().toISOString().split("T")[0];
+
+load();
+</script>
+</body>
+</html>
